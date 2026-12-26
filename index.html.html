@@ -3,7 +3,7 @@
 <style>
 body{margin:0;background:#f7f8fc;color:#17214d;font:17px/1.5 system-ui,sans-serif}
 main{max-width:520px;margin:auto;padding:24px 18px}
-input,button{box-sizing:border-box;width:100%;font:inherit;padding:13px;margin-bottom:10px;border:1.5px solid #d9ddee;border-radius:8px;background:#fff;color:inherit;text-align:left;cursor:pointer}
+input,button,select,textarea{box-sizing:border-box;width:100%;font:inherit;padding:13px;margin-bottom:10px;border:1.5px solid #d9ddee;border-radius:8px;background:#fff;color:inherit;text-align:left;cursor:pointer}
 .go{background:#17214d;color:#fff;text-align:center;font-weight:700}
 .link{background:none;border:0;color:#c2255c;text-align:center}
 [aria-pressed=true]{border-color:#c2255c;background:#ffe9f1}
@@ -36,9 +36,31 @@ async function home(){clearInterval(timer);
 const sims=await run(db.from('simulados').select('*,concursos(nome)').order('id'));
 const due=await run(db.from('revisoes').select('*,questoes(*)').lte('proxima',day()));
 const cards=due.filter(r=>r.questoes);
-show(`<h2>Seus simulados</h2>${sims.map(s=>`<button id="s${s.id}"><b>${esc(s.titulo)}</b><br>${esc(s.concursos.nome)}, ${s.minutos} min</button>`).join('')||'<p>Nenhum simulado liberado ainda.</p>'}<button class="go" id="rv" ${cards.length?'':'hidden'}>Revisar ${cards.length} flashcard(s)</button><button class="link" id="x">Sair</button>`);
+const me=await run(db.from('perfis').select('admin').eq('id',uid).single());
+show(`<h2>Seus simulados</h2>${sims.map(s=>`<button id="s${s.id}"><b>${esc(s.titulo)}</b><br>${esc(s.concursos.nome)}, ${s.minutos} min</button>`).join('')||'<p>Nenhum simulado liberado ainda.</p>'}<button class="go" id="rv" ${cards.length?'':'hidden'}>Revisar ${cards.length} flashcard(s)</button>${me.admin?'<button id="ad">Painel do administrador</button>':''}<button class="link" id="x">Sair</button>`);
 sims.forEach(s=>on('s'+s.id,()=>start(s)));
+if(me.admin)on('ad',admin);
 on('rv',()=>review(cards));on('x',()=>run(db.auth.signOut()))}
+
+async function admin(){
+const sims=await run(db.from('simulados').select('*,concursos(nome)').order('id'));
+const cons=await run(db.from('concursos').select().order('id'));
+const opts=(l,f)=>l.map(x=>`<option value="${x.id}">${esc(f(x))}</option>`).join('');
+show(`<h2>Painel</h2><h3>Nova questão</h3><select id="qs">${opts(sims,x=>x.concursos.nome+': '+x.titulo+(x.publicado?'':' (rascunho)'))}</select><input id="mat" placeholder="Matéria"><textarea id="en" placeholder="Enunciado" rows="4"></textarea>${[0,1,2,3,4].map(k=>`<input id="al${k}" placeholder="Alternativa ${L[k]}">`).join('')}<select id="gab">${[...L].map((l,k)=>`<option value="${k}">Correta: ${l}</option>`).join('')}</select><textarea id="ex" placeholder="Explicação (aparece no flashcard)"></textarea><input id="bc" placeholder="Banca (opcional)"><input id="an" type="number" placeholder="Ano (opcional)"><button class="go" id="sq">Salvar questão</button><button id="pb">Publicar simulado selecionado</button>
+<h3>Novo concurso</h3><input id="cn" placeholder="Nome do concurso"><select id="ce"><option>federal</option><option>estadual</option><option>municipal</option></select><label><input type="checkbox" id="cg" style="width:auto"> Gratuito (liberado para todos)</label><button id="sc">Criar concurso</button>
+<h3>Novo simulado</h3><select id="sco">${opts(cons,x=>x.nome)}</select><input id="st" placeholder="Título"><input id="sm" type="number" placeholder="Minutos"><button id="ss">Criar simulado</button><button class="link" id="h">Voltar</button>`);
+const v=id=>$(id).value.trim();
+on('sq',async()=>{const alts=[0,1,2,3,4].map(k=>v('al'+k));
+ if(!v('qs')||!v('mat')||!v('en')||alts.includes(''))throw Error('Preencha simulado, matéria, enunciado e as 5 alternativas.');
+ const m=await run(db.from('materias').upsert({nome:v('mat')},{onConflict:'nome'}).select().single());
+ const last=await run(db.from('simulado_questoes').select('ordem').eq('simulado_id',v('qs')).order('ordem',{ascending:false}).limit(1));
+ const q=await run(db.from('questoes').insert({materia_id:m.id,enunciado:v('en'),alternativas:alts,gabarito:+v('gab'),explicacao:v('ex'),banca:v('bc')||null,ano:+v('an')||null}).select().single());
+ await run(db.from('simulado_questoes').insert({simulado_id:+v('qs'),questao_id:q.id,ordem:(last[0]?.ordem||0)+1}));
+ ['en','ex','al0','al1','al2','al3','al4'].forEach(i=>$(i).value='');msg('Questão salva.');scrollTo(0,0)});
+on('pb',async()=>{await run(db.from('simulados').update({publicado:true}).eq('id',v('qs')));msg('Simulado publicado.');scrollTo(0,0)});
+on('sc',async()=>{if(!v('cn'))throw Error('Digite o nome do concurso.');await run(db.from('concursos').insert({nome:v('cn'),esfera:v('ce'),gratuito:$('cg').checked}));await admin();msg('Concurso criado.')});
+on('ss',async()=>{if(!v('sco')||!v('st')||!(+v('sm')>0))throw Error('Preencha concurso, título e minutos.');await run(db.from('simulados').insert({concurso_id:+v('sco'),titulo:v('st'),minutos:+v('sm')}));await admin();msg('Simulado criado como rascunho.')});
+on('h',home)}
 
 async function start(sim){
 const rows=await run(db.from('simulado_questoes').select('ordem,questoes(*)').eq('simulado_id',sim.id).order('ordem'));
