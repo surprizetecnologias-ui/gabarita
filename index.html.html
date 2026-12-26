@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gabarita</title>
+<style>
+body{margin:0;background:#f7f8fc;color:#17214d;font:17px/1.5 system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:24px 18px}
+input,button{box-sizing:border-box;width:100%;font:inherit;padding:13px;margin-bottom:10px;border:1.5px solid #d9ddee;border-radius:8px;background:#fff;color:inherit;text-align:left;cursor:pointer}
+.go{background:#17214d;color:#fff;text-align:center;font-weight:700}
+.link{background:none;border:0;color:#c2255c;text-align:center}
+[aria-pressed=true]{border-color:#c2255c;background:#ffe9f1}
+.fc{background:#fff;border-top:8px solid #c2255c;border-radius:8px;padding:20px;margin-bottom:12px;min-height:200px}
+#msg{color:#c2255c;font-weight:700}
+</style></head><body><main><p id="msg" role="status"></p><div id="app">Carregando…</div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const db=supabase.createClient('https://fudvlqernqtsbspxypce.supabase.co','sb_publishable_uV_mfNMamF22CzsMV2k_7w_uc3DZOcQ');
+const $=id=>document.getElementById(id),L='ABCDE';
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const day=(n=0)=>{const d=new Date();d.setDate(d.getDate()+n);return d.toLocaleDateString('sv')};
+let uid=null,recovering=location.hash.includes('type=recovery'),timer;
+const msg=t=>$('msg').textContent=t||'';
+function show(h){$('app').innerHTML=h;scrollTo(0,0)}
+function on(id,f){$(id).onclick=async e=>{const b=e.currentTarget;b.disabled=true;msg();try{await f()}catch(x){msg(x.message)}b.disabled=false}}
+async function run(q){const{data,error}=await q;if(error)throw error;return data}
+
+function login(){clearInterval(timer);show(`<h1>Gabarita</h1><input id="n" placeholder="Nome (só para criar conta)"><input id="e" type="email" placeholder="E-mail"><input id="s" type="password" placeholder="Senha"><button class="go" id="in">Entrar</button><button id="up">Criar conta</button><button class="link" id="rc">Esqueci a senha</button>`);
+const cred=()=>({email:$('e').value.trim(),password:$('s').value});
+const back=location.origin+location.pathname;
+on('in',()=>run(db.auth.signInWithPassword(cred())));
+on('up',async()=>{await run(db.auth.signUp({...cred(),options:{data:{nome:$('n').value},emailRedirectTo:back}}));msg('Conta criada. Confira seu e-mail para confirmar.')});
+on('rc',async()=>{await run(db.auth.resetPasswordForEmail($('e').value.trim(),{redirectTo:back}));msg('Se o e-mail estiver cadastrado, você receberá um link.')})}
+
+function newPassword(){show(`<h2>Nova senha</h2><input id="s" type="password" placeholder="Nova senha"><button class="go" id="ok">Salvar senha</button>`);
+on('ok',async()=>{await run(db.auth.updateUser({password:$('s').value}));recovering=false;await home();msg('Senha alterada.')})}
+
+async function home(){clearInterval(timer);
+const sims=await run(db.from('simulados').select('*,concursos(nome)').order('id'));
+const due=await run(db.from('revisoes').select('*,questoes(*)').lte('proxima',day()));
+const cards=due.filter(r=>r.questoes);
+show(`<h2>Seus simulados</h2>${sims.map(s=>`<button id="s${s.id}"><b>${esc(s.titulo)}</b><br>${esc(s.concursos.nome)}, ${s.minutos} min</button>`).join('')||'<p>Nenhum simulado liberado ainda.</p>'}<button class="go" id="rv" ${cards.length?'':'hidden'}>Revisar ${cards.length} flashcard(s)</button><button class="link" id="x">Sair</button>`);
+sims.forEach(s=>on('s'+s.id,()=>start(s)));
+on('rv',()=>review(cards));on('x',()=>run(db.auth.signOut()))}
+
+async function start(sim){
+const rows=await run(db.from('simulado_questoes').select('ordem,questoes(*)').eq('simulado_id',sim.id).order('ordem'));
+const qs=rows.map(r=>r.questoes);if(!qs.length)throw Error('Este simulado ainda não tem questões.');
+const t=await run(db.from('tentativas').insert({simulado_id:sim.id}).select().single());
+const ans=[],end=Date.now()+sim.minutos*6e4;let i=0,done=false;
+async function finish(){if(done)return;done=true;clearInterval(timer);
+ try{
+  await run(db.from('respostas').upsert(qs.map((q,k)=>({tentativa_id:t.id,questao_id:q.id,marcada:ans[k]??null}))));
+  await run(db.from('revisoes').upsert(qs.map((q,k)=>{const ok=ans[k]===q.gabarito;return{usuario_id:uid,questao_id:q.id,acertos_seguidos:ok?1:0,proxima:day(ok?1:0)}})));
+  await run(db.from('tentativas').update({finalizada_em:new Date().toISOString()}).eq('id',t.id));
+ }catch(x){done=false;msg('Não salvou: '+x.message+'. Toque em Finalizar de novo.');return}
+ const n=qs.filter((q,k)=>ans[k]===q.gabarito).length;
+ show(`<h1>${n} de ${qs.length}</h1>${qs.map((q,k)=>`<p>${k+1}. ${ans[k]===q.gabarito?'✅ Acertou':'❌ Errou ou em branco. Correta: '+L[q.gabarito]}</p>`).join('')}<button class="go" id="h">Voltar ao início</button>`);on('h',home)}
+function draw(){const q=qs[i];show(`<p>Questão ${i+1} de ${qs.length} <b id="t"></b></p><h3>${esc(q.enunciado)}</h3>${q.alternativas.map((a,k)=>`<button id="a${k}" aria-pressed="${ans[i]===k}">${L[k]}) ${esc(a)}</button>`).join('')}<button id="pv" ${i?'':'hidden'}>Anterior</button><button class="go" id="nx">${i<qs.length-1?'Próxima':'Finalizar'}</button><button class="link" id="h">Sair do simulado</button>`);
+ q.alternativas.forEach((_,k)=>on('a'+k,()=>{ans[i]=k;draw()}));
+ on('pv',()=>{i--;draw()});on('nx',()=>{if(i<qs.length-1){i++;draw()}else return finish()});on('h',home);tick()}
+function tick(){const s=Math.max(0,Math.ceil((end-Date.now())/1000));if($('t'))$('t').textContent=' | '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(!s)finish()}
+clearInterval(timer);timer=setInterval(tick,1000);draw()}
+
+function review(cards,flip){if(!cards.length)return home();
+const r=cards[0],q=r.questoes;
+show(`<p>${cards.length} card(s) restantes</p><div class="fc">${flip?`<h3>${L[q.gabarito]}) ${esc(q.alternativas[q.gabarito])}</h3><p>${esc(q.explicacao)}</p>`:`<h3>${esc(q.enunciado)}</h3>`}</div>${flip?'<button class="go" id="y">Já sei</button><button id="no">Errei, ver de novo</button>':'<button class="go" id="v">Ver resposta</button>'}<button class="link" id="h">Voltar</button>`);
+const save=async ok=>{const n=ok?r.acertos_seguidos+1:0;await run(db.from('revisoes').update({acertos_seguidos:n,proxima:day(ok?[1,3,7,15,30][Math.min(n-1,4)]:0)}).eq('usuario_id',uid).eq('questao_id',r.questao_id));
+ r.acertos_seguidos=n;cards.shift();if(!ok)cards.push(r);await review(cards)};
+if(flip){on('y',()=>save(true));on('no',()=>save(false))}else on('v',()=>review(cards,true));on('h',home)}
+
+db.auth.onAuthStateChange((ev,session)=>setTimeout(()=>{
+ const id=session?.user.id||null;
+ if(ev==='PASSWORD_RECOVERY'){recovering=true;uid=id;return newPassword()}
+ if(ev!=='INITIAL_SESSION'&&id===uid)return;
+ uid=id;if(recovering&&id)return newPassword();
+ id?home().catch(x=>msg(x.message)):login()},0));
+</script></body></html>
