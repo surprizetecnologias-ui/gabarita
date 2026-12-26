@@ -8,6 +8,8 @@ input,button,select,textarea{box-sizing:border-box;width:100%;font:inherit;paddi
 .link{background:none;border:0;color:#c2255c;text-align:center}
 [aria-pressed=true]{border-color:#c2255c;background:#ffe9f1}
 .fc{background:#fff;border-top:8px solid #c2255c;border-radius:8px;padding:20px;margin-bottom:12px;min-height:200px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.card{text-align:center;min-height:130px;margin:0}.card span{display:block;font-size:2.6rem}
 #msg{color:#c2255c;font-weight:700}
 </style></head><body><main><p id="msg" role="status"></p><div id="app">Carregando…</div></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -33,14 +35,28 @@ function newPassword(){show(`<h2>Nova senha</h2><input id="s" type="password" pl
 on('ok',async()=>{await run(db.auth.updateUser({password:$('s').value}));recovering=false;await home();msg('Senha alterada.')})}
 
 async function home(){clearInterval(timer);
-const sims=await run(db.from('simulados').select('*,concursos(nome)').order('id'));
+const cons=await run(db.from('concursos').select().eq('ativo',true).order('id'));
 const due=await run(db.from('revisoes').select('*,questoes(*)').lte('proxima',day()));
 const cards=due.filter(r=>r.questoes);
 const me=await run(db.from('perfis').select('admin').eq('id',uid).single());
-show(`<h2>Seus simulados</h2>${sims.map(s=>`<button id="s${s.id}"><b>${esc(s.titulo)}</b><br>${esc(s.concursos.nome)}, ${s.minutos} min</button>`).join('')||'<p>Nenhum simulado liberado ainda.</p>'}<button class="go" id="rv" ${cards.length?'':'hidden'}>Revisar ${cards.length} flashcard(s)</button>${me.admin?'<button id="ad">Painel do administrador</button>':''}<button class="link" id="x">Sair</button>`);
-sims.forEach(s=>on('s'+s.id,()=>mode(s)));
+show(`<h2>Concursos</h2><div class="grid">${cons.map(c=>`<button class="card" id="c${c.id}"><span>${icon(c.nome)}</span><b>${esc(c.nome)}</b></button>`).join('')}</div><button class="go" id="rv" ${cards.length?'':'hidden'}>Revisar ${cards.length} flashcard(s)</button>${me.admin?'<button id="ad">Painel do administrador</button>':''}<button class="link" id="x">Sair</button>`);
+cons.forEach(c=>on('c'+c.id,()=>contest(c)));
 if(me.admin)on('ad',admin);
 on('rv',()=>review(cards));on('x',()=>run(db.auth.signOut()))}
+
+const icon=n=>/pol[ií]cia/i.test(n)?'🛡️':/caixa/i.test(n)?'💰':/banco|bacen/i.test(n)?'🏦':/tribuna/i.test(n)?'⚖️':'📘';
+
+async function contest(c){
+const sims=await run(db.from('simulados').select('*,simulado_questoes(questoes(materias(nome)))').eq('concurso_id',c.id).order('id'));
+const g={};sims.forEach(s=>s.simulado_questoes.forEach(x=>{if(x.questoes)(g[x.questoes.materias.nome]??=new Set()).add(s)}));
+const m=Object.keys(g).sort();
+show(`<h2>${icon(c.nome)} ${esc(c.nome)}</h2>${m.length?'<h3>Matérias</h3>':'<p>Em breve.</p>'}${m.map((n,k)=>`<button id="m${k}"><b>${esc(n)}</b></button>`).join('')}${sims.length?`<h3>Todos os simulados</h3>${sims.map(s=>`<button id="s${s.id}">${esc(s.titulo)}</button>`).join('')}`:''}<button class="link" id="h">Voltar aos concursos</button>`);
+m.forEach((n,k)=>on('m'+k,()=>subject(c,n,[...g[n]])));
+sims.forEach(s=>on('s'+s.id,()=>mode(s,null,()=>contest(c))));on('h',home)}
+
+function subject(c,n,sims){const back=()=>contest(c);
+show(`<h2>${esc(n)}</h2>${sims.map(s=>`<button id="s${s.id}">${esc(s.titulo)}</button>`).join('')}<button class="link" id="h">Voltar às matérias</button>`);
+sims.forEach(s=>on('s'+s.id,()=>mode(s,n,()=>subject(c,n,sims))));on('h',back)}
 
 async function admin(){
 const sims=await run(db.from('simulados').select('*,concursos(nome)').order('id'));
@@ -74,13 +90,13 @@ on('ok',async()=>{const alts=$('alt').value.split('\n').map(x=>x.trim()).filter(
  await admin();msg('Questão atualizada.')});
 on('h',admin)}
 
-function mode(sim){show(`<h2>${esc(sim.titulo)}</h2><button id="me"><b>Modo estudo</b><br>Mostra a resposta a cada questão, sem cronômetro</button><button id="mp"><b>Modo prova</b><br>${sim.minutos} minutos, nota e correção só no final</button><button class="link" id="h">Voltar</button>`);
-on('me',()=>start(sim,true));on('mp',()=>start(sim,false));on('h',home)}
+function mode(sim,mat,back){show(`<h2>${esc(sim.titulo)}</h2><button id="me"><b>Modo estudo</b><br>Mostra a resposta a cada questão, sem cronômetro</button><button id="mp"><b>Modo prova</b><br>${sim.minutos} minutos, nota e correção só no final</button><button class="link" id="h">Voltar</button>`);
+on('me',()=>start(sim,true,mat));on('mp',()=>start(sim,false,mat));on('h',back)}
 
-async function start(sim,study){
+async function start(sim,study,mat){
 const seen=new Set();
 const rows=await run(db.from('simulado_questoes').select('ordem,questoes(*,materias(nome))').eq('simulado_id',sim.id).order('ordem'));
-const qs=rows.map(r=>r.questoes);if(!qs.length)throw Error('Este simulado ainda não tem questões.');
+const qs=rows.map(r=>r.questoes).filter(q=>!mat||q.materias.nome===mat);if(!qs.length)throw Error('Este simulado ainda não tem questões.');
 const t=await run(db.from('tentativas').insert({simulado_id:sim.id}).select().single());
 const ans=[],end=Date.now()+sim.minutos*6e4;let i=0,done=false;
 async function finish(){if(done)return;done=true;clearInterval(timer);
