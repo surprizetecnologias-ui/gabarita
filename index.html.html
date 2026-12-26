@@ -38,7 +38,7 @@ const due=await run(db.from('revisoes').select('*,questoes(*)').lte('proxima',da
 const cards=due.filter(r=>r.questoes);
 const me=await run(db.from('perfis').select('admin').eq('id',uid).single());
 show(`<h2>Seus simulados</h2>${sims.map(s=>`<button id="s${s.id}"><b>${esc(s.titulo)}</b><br>${esc(s.concursos.nome)}, ${s.minutos} min</button>`).join('')||'<p>Nenhum simulado liberado ainda.</p>'}<button class="go" id="rv" ${cards.length?'':'hidden'}>Revisar ${cards.length} flashcard(s)</button>${me.admin?'<button id="ad">Painel do administrador</button>':''}<button class="link" id="x">Sair</button>`);
-sims.forEach(s=>on('s'+s.id,()=>start(s)));
+sims.forEach(s=>on('s'+s.id,()=>mode(s)));
 if(me.admin)on('ad',admin);
 on('rv',()=>review(cards));on('x',()=>run(db.auth.signOut()))}
 
@@ -74,7 +74,11 @@ on('ok',async()=>{const alts=$('alt').value.split('\n').map(x=>x.trim()).filter(
  await admin();msg('Questão atualizada.')});
 on('h',admin)}
 
-async function start(sim){
+function mode(sim){show(`<h2>${esc(sim.titulo)}</h2><button id="me"><b>Modo estudo</b><br>Mostra a resposta a cada questão, sem cronômetro</button><button id="mp"><b>Modo prova</b><br>${sim.minutos} minutos, nota e correção só no final</button><button class="link" id="h">Voltar</button>`);
+on('me',()=>start(sim,true));on('mp',()=>start(sim,false));on('h',home)}
+
+async function start(sim,study){
+const seen=new Set();
 const rows=await run(db.from('simulado_questoes').select('ordem,questoes(*,materias(nome))').eq('simulado_id',sim.id).order('ordem'));
 const qs=rows.map(r=>r.questoes);if(!qs.length)throw Error('Este simulado ainda não tem questões.');
 const t=await run(db.from('tentativas').insert({simulado_id:sim.id}).select().single());
@@ -82,19 +86,23 @@ const ans=[],end=Date.now()+sim.minutos*6e4;let i=0,done=false;
 async function finish(){if(done)return;done=true;clearInterval(timer);
  try{
   await run(db.from('respostas').upsert(qs.map((q,k)=>({tentativa_id:t.id,questao_id:q.id,marcada:ans[k]??null}))));
-  await run(db.from('revisoes').upsert(qs.map((q,k)=>{const ok=ans[k]===q.gabarito;return{usuario_id:uid,questao_id:q.id,acertos_seguidos:ok?1:0,proxima:day(ok?1:0)}})));
+  await run(db.from('revisoes').upsert([...seen].map(k=>{const q=qs[k],ok=ans[k]===q.gabarito;return{usuario_id:uid,questao_id:q.id,acertos_seguidos:ok?1:0,proxima:day(ok?1:0)}})));
   await run(db.from('tentativas').update({finalizada_em:new Date().toISOString()}).eq('id',t.id));
  }catch(x){done=false;msg('Não salvou: '+x.message+'. Toque em Finalizar de novo.');return}
  let n=0,er=0,br=0;const g={};
- qs.forEach((q,k)=>{const key=q.materias.nome+(q.assunto?': '+q.assunto:'');g[key]??=[0,0];g[key][1]++;
+ const list=study?[...seen].sort((a,b)=>a-b):qs.map((q,k)=>k);
+ list.forEach(k=>{const q=qs[k],key=q.materias.nome+(q.assunto?': '+q.assunto:'');g[key]??=[0,0];g[key][1]++;
   if(ans[k]==null)br++;else if(ans[k]===q.gabarito){n++;g[key][0]++}else er++});
  const ce=qs.every(q=>q.alternativas.length===2);
- show(`<h1>${ce?'Nota líquida: '+(n-er):n+' de '+qs.length}</h1><p>Certas: ${n}. Erradas: ${er}. Em branco: ${br}.</p><h3>Por assunto</h3>${Object.entries(g).map(([x,[c,t]])=>`<p>${esc(x)}: <b>${c} de ${t}</b></p>`).join('')}<h3>Correção</h3>${qs.map((q,k)=>`<p>${k+1}. ${ans[k]===q.gabarito?'✅':ans[k]==null?'⬜':'❌'} ${esc(q.enunciado)}<br><small>Correta: ${esc(q.alternativas[q.gabarito])}. ${esc(q.explicacao)}</small></p>`).join('')}<button class="go" id="h">Voltar ao início</button>`);on('h',home)}
-function draw(){const q=qs[i];show(`<p>Questão ${i+1} de ${qs.length} <b id="t"></b></p><h3>${esc(q.enunciado)}</h3>${q.alternativas.map((a,k)=>`<button id="a${k}" aria-pressed="${ans[i]===k}">${L[k]}) ${esc(a)}</button>`).join('')}<button id="pv" ${i?'':'hidden'}>Anterior</button><button class="go" id="nx">${i<qs.length-1?'Próxima':'Finalizar'}</button><button class="link" id="h">Sair do simulado</button>`);
- q.alternativas.forEach((_,k)=>on('a'+k,()=>{ans[i]=ans[i]===k?undefined:k;draw()}));
- on('pv',()=>{i--;draw()});on('nx',()=>{if(i<qs.length-1){i++;draw()}else return finish()});on('h',home);tick()}
-function tick(){const s=Math.max(0,Math.ceil((end-Date.now())/1000));if($('t'))$('t').textContent=' | '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(!s)finish()}
-clearInterval(timer);timer=setInterval(tick,1000);draw()}
+ show(`<h1>${ce?'Nota líquida: '+(n-er):n+' de '+list.length}</h1><p>Certas: ${n}. Erradas: ${er}. Em branco: ${br}.</p><h3>Por assunto</h3>${Object.entries(g).map(([x,[c,t]])=>`<p>${esc(x)}: <b>${c} de ${t}</b></p>`).join('')}<h3>Correção</h3>${list.map(k=>{const q=qs[k];return`<p>${k+1}. ${ans[k]===q.gabarito?'✅':ans[k]==null?'⬜':'❌'} ${esc(q.enunciado)}<br><small>Correta: ${esc(q.alternativas[q.gabarito])}. ${esc(q.explicacao)}</small></p>`}).join('')}<button class="go" id="h">Voltar ao início</button>`);on('h',home)}
+function draw(){const q=qs[i],done1=study&&ans[i]!=null;seen.add(i);
+ show(`<p>Questão ${i+1} de ${qs.length} <b id="t"></b></p><h3>${esc(q.enunciado)}</h3>${q.alternativas.map((a,k)=>`<button id="a${k}" aria-pressed="${ans[i]===k}">${L[k]}) ${esc(a)}</button>`).join('')}${done1?`<div class="fc" style="min-height:0"><h3>${ans[i]===q.gabarito?'✅ Você acertou':'❌ Você errou'}</h3><p>Correta: <b>${esc(q.alternativas[q.gabarito])}</b></p><p>${esc(q.explicacao)}</p></div>`:''}<button class="go" id="nx">${i<qs.length-1?'Próxima':'Finalizar'}</button><button id="pv" ${i?'':'hidden'}>Anterior</button><button id="fim">Finalizar agora</button><button class="link" id="h">Sair sem salvar o resultado</button>`);
+ q.alternativas.forEach((_,k)=>on('a'+k,()=>{if(done1)return;ans[i]=!study&&ans[i]===k?undefined:k;draw()}));
+ on('pv',()=>{i--;draw()});on('nx',()=>{if(i<qs.length-1){i++;draw()}else return finish()});
+ on('fim',()=>{const f=qs.filter((_,k)=>ans[k]==null).length;if(confirm('Finalizar agora? Questões sem resposta: '+f))return finish()});
+ on('h',home);tick()}
+function tick(){if(study)return;const s=Math.max(0,Math.ceil((end-Date.now())/1000));if($('t'))$('t').textContent=' | '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(!s)finish()}
+clearInterval(timer);if(!study)timer=setInterval(tick,1000);draw()}
 
 function review(cards,flip){if(!cards.length)return home();
 const r=cards[0],q=r.questoes;
