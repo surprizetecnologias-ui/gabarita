@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gabarita</title>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;700;800&display=swap" rel="stylesheet">
@@ -109,17 +108,36 @@ const $=id=>document.getElementById(id),L='ABCDE';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const day=(n=0)=>{const d=new Date();d.setDate(d.getDate()+n);return d.toLocaleDateString('sv')};
 let uid=null,recovering=location.hash.includes('type=recovery'),timer;
+let favoriteCache=new Set();
 const msg=t=>$('msg').textContent=t||'';
 function show(h){$('app').innerHTML=h;scrollTo(0,0)}
-function on(id,f){$(id).onclick=async e=>{const b=e.currentTarget;b.disabled=true;msg();try{await f()}catch(x){msg(x.message)}b.disabled=false}}
+function on(id,f){$(id).onclick=async e=>{const b=e.currentTarget;b.disabled=true;msg();try{await f()}catch(x){msg(x.message)}finally{b.disabled=false}}}
 async function run(q){const{data,error}=await q;if(error)throw error;return data}
-// Dados locais de estudo: favoritos, caderno de erros e métricas deste dispositivo.
+// Dados locais de estudo: caderno de erros e métricas deste dispositivo.
+// Favoritos são sincronizados com a tabela public.favoritos no Supabase.
 function localKey(kind){return `gabarita_${kind}_${uid||'anon'}`}
 function readLocal(kind,fallback){try{return JSON.parse(localStorage.getItem(localKey(kind))||'null')??fallback}catch{return fallback}}
 function writeLocal(kind,value){try{localStorage.setItem(localKey(kind),JSON.stringify(value))}catch(e){console.warn('Não foi possível salvar dados locais',e)}}
-function favoriteIds(){return readLocal('favoritos',[])}
-function isFavorite(id){return favoriteIds().includes(String(id))}
-function toggleFavorite(q){let a=favoriteIds(),id=String(q.id);a=a.includes(id)?a.filter(x=>x!==id):[...a,id];writeLocal('favoritos',a);return a.includes(id)}
+function favoriteIds(){return [...favoriteCache]}
+function isFavorite(id){return favoriteCache.has(String(id))}
+async function loadFavorites(){
+ if(!uid){favoriteCache=new Set();return}
+ const rows=await run(db.from('favoritos').select('questao_id').eq('usuario_id',uid));
+ favoriteCache=new Set((rows||[]).map(r=>String(r.questao_id)));
+}
+async function toggleFavorite(q){
+ if(!uid)throw Error('Faça login para salvar favoritos.');
+ const id=String(q.id),numericId=Number(id);
+ if(!Number.isSafeInteger(numericId))throw Error('Identificador de questão inválido.');
+ if(favoriteCache.has(id)){
+  await run(db.from('favoritos').delete().eq('usuario_id',uid).eq('questao_id',numericId));
+  favoriteCache.delete(id);
+  return false;
+ }
+ await run(db.from('favoritos').insert({questao_id:numericId}));
+ favoriteCache.add(id);
+ return true;
+}
 function recordQuestionResult(q,correct,simId){const errors=readLocal('erros',[]),id=String(q.id);if(!correct&&!errors.some(x=>x.id===id))errors.push({id,simulado_id:simId});writeLocal('erros',errors);const st=readLocal('metricas',{answered:0,correct:0,wrong:0,subjects:{},history:[]});st.answered++;if(correct)st.correct++;else st.wrong++;const subject=q.materias?.nome||'Sem matéria';st.subjects[subject]??={answered:0,correct:0};st.subjects[subject].answered++;if(correct)st.subjects[subject].correct++;st.history.push({date:day(),correct:!!correct});if(st.history.length>120)st.history=st.history.slice(-120);writeLocal('metricas',st)}
 
 function login(){clearInterval(timer);show(`<section style="max-width:460px;margin:3vh auto 0;background:#fff;padding:clamp(22px,5vw,38px);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow)">${brand}<p style="color:var(--navy);font-size:1.55rem;font-weight:800;line-height:1.25;letter-spacing:-.04em;margin:4px 0 6px">Sua aprovação começa aqui.</p><p style="margin:0 0 24px">Acesse sua área de estudos e continue sua preparação.</p><label for="e">E-mail</label><input id="e" type="email" placeholder="seu@email.com" autocomplete="email"><label for="s">Senha</label><div class="password-field"><input id="s" type="password" placeholder="Digite sua senha" autocomplete="current-password"><button type="button" class="password-toggle" id="toggleLoginPassword" aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha">👁</button></div><button class="go" id="in">Entrar na plataforma</button><input id="n" placeholder="Seu nome (preencha para criar conta)" autocomplete="name"><button id="up">Criar minha conta</button><button class="link" id="rc">Esqueci minha senha</button><p class="aviso">Uma plataforma independente de preparação para concursos.</p></section>`);
@@ -152,6 +170,7 @@ function profile(){let foto=prof.foto,motivacao=prof.motivacao||null;
  on('h',home)}
 
 async function home(){clearInterval(timer);
+await loadFavorites();
 const cons=await run(db.from('concursos').select().eq('ativo',true).order('id'));
 const due=await run(db.from('revisoes').select('*,questoes(*)').lte('proxima',day()));
 const cards=due.filter(r=>r.questoes);
@@ -184,11 +203,11 @@ sims.forEach(s=>on('s'+s.id,()=>mode(s,null,()=>contest(c))));on('favc',()=>prac
 
 function performance(){const st=readLocal('metricas',{answered:0,correct:0,wrong:0,subjects:{},history:[]}),fav=favoriteIds().length,errors=readLocal('erros',[]).length,rate=st.answered?Math.round(st.correct/st.answered*100):0;
 const subjects=Object.entries(st.subjects||{}).sort((a,b)=>(a[1].correct/Math.max(1,a[1].answered))-(b[1].correct/Math.max(1,b[1].answered)));
-show(`<h2>Meu desempenho</h2><p>Acompanhe seus resultados e direcione seus próximos treinos.</p><div class="mini-grid"><div class="metric"><b>${st.answered}</b><small>Questões respondidas</small></div><div class="metric"><b>${rate}%</b><small>Percentual de acertos</small></div><div class="metric"><b>${st.correct}</b><small>Acertos</small></div><div class="metric"><b>${st.wrong}</b><small>Erros</small></div></div><h3>Desempenho por matéria</h3>${subjects.length?subjects.map(([name,v])=>{const pct=Math.round(v.correct/Math.max(1,v.answered)*100);return `<div style="margin:12px 0"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(name)}</b><b>${pct}%</b></div><div style="height:8px;background:#e7ebf2;border-radius:20px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${pct>=70?'#16845b':pct>=50?'#d8b45a':'#c43d55'}"></div></div><small>${v.correct} acertos em ${v.answered} respostas</small></div>`}).join(''):'<p>Responda algumas questões para começar a montar seu histórico por matéria.</p>'}<h3>Seu material de treino</h3><button id="fav">Questões favoritas (${fav})</button><button id="err">Caderno de erros (${errors})</button><p class="muted-note">As métricas, favoritas e questões erradas desta versão ficam salvas neste navegador e dispositivo. Não são sincronizadas entre aparelhos.</p><button class="link" id="h">Voltar</button>`);
+show(`<h2>Meu desempenho</h2><p>Acompanhe seus resultados e direcione seus próximos treinos.</p><div class="mini-grid"><div class="metric"><b>${st.answered}</b><small>Questões respondidas</small></div><div class="metric"><b>${rate}%</b><small>Percentual de acertos</small></div><div class="metric"><b>${st.correct}</b><small>Acertos</small></div><div class="metric"><b>${st.wrong}</b><small>Erros</small></div></div><h3>Desempenho por matéria</h3>${subjects.length?subjects.map(([name,v])=>{const pct=Math.round(v.correct/Math.max(1,v.answered)*100);return `<div style="margin:12px 0"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(name)}</b><b>${pct}%</b></div><div style="height:8px;background:#e7ebf2;border-radius:20px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${pct>=70?'#16845b':pct>=50?'#d8b45a':'#c43d55'}"></div></div><small>${v.correct} acertos em ${v.answered} respostas</small></div>`}).join(''):'<p>Responda algumas questões para começar a montar seu histórico por matéria.</p>'}<h3>Seu material de treino</h3><button id="fav">Questões favoritas (${fav})</button><button id="err">Caderno de erros (${errors})</button><p class="muted-note">Os favoritos são sincronizados com sua conta. As métricas e o caderno de erros desta versão continuam salvos neste navegador e dispositivo.</p><button class="link" id="h">Voltar</button>`);
 on('fav',()=>savedList('favoritos'));on('err',()=>savedList('erros'));on('h',home)}
 async function savedList(kind){const ids=kind==='favoritos'?favoriteIds():readLocal('erros',[]).map(x=>x.id);if(!ids.length){msg(kind==='favoritos'?'Você ainda não favoritou questões.':'Seu caderno de erros está vazio.');return performance()}
-const {data,error}=await db.from('questoes').select('*,materias(nome)').in('id',ids);if(error)throw error;const qs=data||[];show(`<h2>${kind==='favoritos'?'Questões favoritas':'Caderno de erros'}</h2><p>${qs.length} questão(ões) salva(s) neste dispositivo.</p>${qs.map((q,i)=>`<div class="fc" style="min-height:0"><b>${i+1}. ${esc(q.materias?.nome||'Questão')}</b><p>${esc(q.enunciado)}</p><small>Resposta: ${esc(q.alternativas?.[q.gabarito]||'')}</small><button id="rm${i}">Remover desta lista</button></div>`).join('')}<button class="link" id="h">Voltar ao desempenho</button>`);
-qs.forEach((q,i)=>on('rm'+i,()=>{if(kind==='favoritos')writeLocal('favoritos',favoriteIds().filter(x=>x!==String(q.id)));else writeLocal('erros',readLocal('erros',[]).filter(x=>x.id!==String(q.id)));savedList(kind)}));on('h',performance)}
+const {data,error}=await db.from('questoes').select('*,materias(nome)').in('id',ids);if(error)throw error;const qs=data||[];show(`<h2>${kind==='favoritos'?'Questões favoritas':'Caderno de erros'}</h2><p>${qs.length} questão(ões) salva(s)${kind==='favoritos'?' na sua conta':' neste dispositivo'}.</p>${qs.map((q,i)=>`<div class="fc" style="min-height:0"><b>${i+1}. ${esc(q.materias?.nome||'Questão')}</b><p>${esc(q.enunciado)}</p><small>Resposta: ${esc(q.alternativas?.[q.gabarito]||'')}</small><button id="rm${i}">Remover desta lista</button></div>`).join('')}<button class="link" id="h">Voltar ao desempenho</button>`);
+qs.forEach((q,i)=>on('rm'+i,async()=>{if(kind==='favoritos')await toggleFavorite(q);else writeLocal('erros',readLocal('erros',[]).filter(x=>x.id!==String(q.id)));await savedList(kind)}));on('h',performance)}
 async function practiceSaved(sims,kind,back){const ids=kind==='favoritos'?favoriteIds():readLocal('erros',[]).map(x=>x.id);const simIds=new Set(sims.map(x=>String(x.id)));const saved=kind==='erros'?readLocal('erros',[]).filter(x=>simIds.has(String(x.simulado_id))):[];const allowed=kind==='favoritos'?ids:saved.map(x=>x.id);if(!allowed.length){msg(kind==='favoritos'?'Você ainda não favoritou questões deste concurso.':'Não há questões erradas salvas deste concurso.');return}
 const rows=await run(db.from('simulado_questoes').select('simulado_id,questoes(*,materias(nome))').in('simulado_id',sims.map(x=>x.id)));const bySim=new Map();rows.forEach(r=>{if(r.questoes&&allowed.includes(String(r.questoes.id))){if(!bySim.has(String(r.simulado_id)))bySim.set(String(r.simulado_id),[]);bySim.get(String(r.simulado_id)).push(r.questoes)}});
 const choices=[...bySim.entries()].filter(([,q])=>q.length);if(!choices.length){msg('Não encontrei essas questões nos simulados deste concurso.');return back()}
@@ -257,7 +276,7 @@ function draw(){const q=qs[i],done1=study&&ans[i]!=null;seen.add(i);
  const motivation=prof.motivacao?`<div class="motivation-card"><img src="${esc(prof.motivacao)}" alt="Foto motivacional do aluno"><div class="motivation-copy"><b>Visualize sua conquista.</b><small>Continue estudando. Cada questão respondida aproxima você do seu objetivo.</small>${prof.frase?`<small>“${esc(prof.frase)}”</small>`:''}</div></div>`:`<div class="motivation-card"><div class="motivation-placeholder">★</div><div class="motivation-copy"><b>Sua conquista começa aqui.</b><small>Adicione uma foto motivacional em Meu perfil para visualizar sua meta enquanto responde às questões.</small></div></div>`;
  show(`${motivation}<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 15px;background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:16px"><b style="color:var(--navy)">Questão ${i+1} de ${qs.length}</b><b id="t"></b></div><div style="height:5px;background:#e5e9f0;border-radius:10px;overflow:hidden;margin:0 0 20px"><div style="height:100%;width:${((i+1)/qs.length)*100}%;background:var(--gold);border-radius:10px"></div></div><h3 style="font-size:1.12rem;margin-top:0">${esc(q.enunciado)}</h3>${q.alternativas.map((a,k)=>{const cls=done1?(k===q.gabarito?'answer-correct':k===ans[i]?'answer-wrong':'') : '';return`<button id="a${k}" class="${cls}" aria-pressed="${ans[i]===k}">${done1&&k===q.gabarito?'✓ ':done1&&k===ans[i]&&ans[i]!==q.gabarito?'✕ ':''}${L[k]}) ${esc(a)}</button>`}).join('')}<div class="question-tools"><button id="favq" class="${isFavorite(q.id)?'favorite-on':''}">${isFavorite(q.id)?'★ Favorita':'☆ Favoritar questão'}</button></div>${done1?`<div class="fc" style="min-height:0"><h3><span class="status-icon ${ans[i]===q.gabarito?'correct':'incorrect'}">${ans[i]===q.gabarito?'✓':'✕'}</span>${ans[i]===q.gabarito?'Você acertou':'Você errou'}</h3><p>Correta: <b>${esc(q.alternativas[q.gabarito])}</b></p><p>${esc(q.explicacao)}</p></div>`:''}<button class="go" id="nx">${i<qs.length-1?'Próxima':'Finalizar'}</button><button id="pv" ${i?'':'hidden'}>Anterior</button><button id="fim">Finalizar agora</button><button class="link" id="h">Sair sem salvar o resultado</button>`);
  q.alternativas.forEach((_,k)=>on('a'+k,()=>{if(done1)return;ans[i]=!study&&ans[i]===k?undefined:k;draw()}));
- on('favq',()=>{toggleFavorite(q);draw()});
+ on('favq',async()=>{await toggleFavorite(q);draw()});
  on('pv',()=>{i--;draw()});on('nx',()=>{if(i<qs.length-1){i++;draw()}else return finish()});
  on('fim',()=>{const f=qs.filter((_,k)=>ans[k]==null).length;if(confirm('Finalizar agora? Questões sem resposta: '+f))return finish()});
  on('h',home);tick()}
@@ -276,6 +295,6 @@ db.auth.onAuthStateChange((ev,session)=>setTimeout(()=>{
  if(ev==='PASSWORD_RECOVERY'){recovering=true;uid=id;return newPassword()}
  if(ev!=='INITIAL_SESSION'&&id===uid)return;
  uid=id;if(recovering&&id)return newPassword();
- if(!id){prof={};bar();return login()}
+ if(!id){favoriteCache=new Set();prof={};bar();return login()}
  home().catch(x=>msg(x.message))},0));
 </script></body></html>
