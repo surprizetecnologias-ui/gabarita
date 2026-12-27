@@ -12,9 +12,12 @@ input,button,select,textarea{box-sizing:border-box;width:100%;font:inherit;paddi
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
 .card{text-align:center;min-height:130px;margin:0}.card span{display:block}
 .brand{display:flex;gap:14px;align-items:center;margin-bottom:18px}.brand h1,.brand h2{margin:0;font-weight:800}.brand span{font-size:.85rem;color:#55607f}
+.ft{border-radius:50%;object-fit:cover;border:3px solid #ffc43d;flex:none}
+.bar{display:flex;gap:10px;align-items:center;margin-bottom:14px;font-size:.85rem}
+.hero{display:flex;gap:14px;align-items:center;background:#14213d;color:#fff;border-radius:16px;padding:18px;margin-bottom:16px}
 .aviso{text-align:center;font-size:.75rem;color:#55607f}
 #msg{color:#c2255c;font-weight:700}
-</style></head><body><main><p id="msg" role="status"></p><div id="app">Carregando…</div></main>
+</style></head><body><main><p id="msg" role="status"></p><div id="bar"></div><div id="app">Carregando…</div></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const db=supabase.createClient('https://fudvlqernqtsbspxypce.supabase.co','sb_publishable_uV_mfNMamF22CzsMV2k_7w_uc3DZOcQ');
@@ -37,14 +40,29 @@ on('rc',async()=>{await run(db.auth.resetPasswordForEmail($('e').value.trim(),{r
 function newPassword(){show(`<h2>Nova senha</h2><input id="s" type="password" placeholder="Nova senha"><button class="go" id="ok">Salvar senha</button>`);
 on('ok',async()=>{await run(db.auth.updateUser({password:$('s').value}));recovering=false;await home();msg('Senha alterada.')})}
 
+let prof={};
+const avatar=n=>prof.foto?`<img class="ft" src="${esc(prof.foto)}" width="${n}" height="${n}" alt="Sua foto">`:'';
+function bar(){$('bar').innerHTML=prof.foto||prof.frase?`<div class="bar">${avatar(44)}<i>${esc(prof.frase)}</i></div>`:''}
+async function loadProf(){prof=await run(db.from('perfis').select('admin,nome,foto,frase').eq('id',uid).single());bar()}
+async function crop(file){const im=await createImageBitmap(file),m=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=320;
+c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,320,320);return c.toDataURL('image/jpeg',.85)}
+
+function profile(){let foto=prof.foto;
+show(`<h2>Meu perfil</h2><div id="pv">${avatar(120)}</div><p>Sua foto:</p><input id="f" type="file" accept="image/*"><button id="rm">Remover foto</button><input id="nm" placeholder="Seu nome" value="${esc(prof.nome)}"><textarea id="fr" maxlength="140" rows="3" placeholder="Sua frase motivacional">${esc(prof.frase)}</textarea><button class="go" id="ok">Salvar perfil</button><button class="link" id="h">Voltar</button>`);
+$('f').onchange=async()=>{try{foto=await crop($('f').files[0]);$('pv').innerHTML=`<img class="ft" src="${foto}" width="120" height="120" alt="Sua foto">`}catch(x){msg('Não consegui abrir essa imagem. Tente JPG ou PNG.')}};
+on('rm',()=>{foto=null;$('f').value='';$('pv').innerHTML='';msg('Toque em Salvar perfil para confirmar.')});
+on('ok',async()=>{await run(db.from('perfis').update({nome:$('nm').value.trim(),frase:$('fr').value.trim(),foto}).eq('id',uid).select('id').single());await home();msg('Perfil salvo.')});
+on('h',home)}
+
 async function home(){clearInterval(timer);
 const cons=await run(db.from('concursos').select().eq('ativo',true).order('id'));
 const due=await run(db.from('revisoes').select('*,questoes(*)').lte('proxima',day()));
 const cards=due.filter(r=>r.questoes);
-const me=await run(db.from('perfis').select('admin').eq('id',uid).single());
-show(`${brand}<h2>Concursos</h2><div class="grid">${cons.map(c=>`<button class="card" id="c${c.id}"><span>${icon(c.nome)}</span><br><b>${esc(c.nome)}</b></button>`).join('')}</div><button class="go" id="rv" ${cards.length?'':'hidden'}>Revisar ${cards.length} flashcard(s)</button>${me.admin?'<button id="ad">Painel do administrador</button>':''}<button class="link" id="x">Sair</button><p class="aviso">App independente, sem vínculo com os órgãos citados.</p>`);
+await loadProf();
+show(`${brand}<h2>Concursos</h2><div class="grid">${cons.map(c=>`<button class="card" id="c${c.id}"><span>${icon(c.nome)}</span><br><b>${esc(c.nome)}</b></button>`).join('')}</div><button class="go" id="rv" ${cards.length?'':'hidden'}>Revisar ${cards.length} flashcard(s)</button><button id="pf">Meu perfil</button>${prof.admin?'<button id="ad">Painel do administrador</button>':''}<button class="link" id="x">Sair</button><p class="aviso">App independente, sem vínculo com os órgãos citados.</p>`);
 cons.forEach(c=>on('c'+c.id,()=>contest(c)));
-if(me.admin)on('ad',admin);
+if(prof.admin)on('ad',admin);
+on('pf',profile);
 on('rv',()=>review(cards));on('x',()=>run(db.auth.signOut()))}
 
 const svg=(size,bg,body)=>`<svg width="${size}" height="${size}" viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="24" fill="${bg}"/>${body}</svg>`;
@@ -63,7 +81,7 @@ async function contest(c){
 const sims=await run(db.from('simulados').select('*,simulado_questoes(questoes(materias(nome)))').eq('concurso_id',c.id).order('id'));
 const g={};sims.forEach(s=>s.simulado_questoes.forEach(x=>{if(x.questoes)(g[x.questoes.materias.nome]??=new Set()).add(s)}));
 const m=Object.keys(g).sort();
-show(`<div class="brand">${icon(c.nome,64)}<h2>${esc(c.nome)}</h2></div>${m.length?'<h3>Matérias</h3>':'<p>Em breve.</p>'}${m.map((n,k)=>`<button id="m${k}"><b>${esc(n)}</b></button>`).join('')}${sims.length?`<h3>Todos os simulados</h3>${sims.map(s=>`<button id="s${s.id}">${esc(s.titulo)}</button>`).join('')}`:''}<button class="link" id="h">Voltar aos concursos</button>`);
+show(`<div class="brand">${icon(c.nome,64)}<h2>${esc(c.nome)}</h2></div><div class="hero">${avatar(110)}<div><b>${esc(prof.nome||'Você')}</b><br>Rumo à aprovação: ${esc(c.nome)}</div></div>${m.length?'<h3>Matérias</h3>':'<p>Em breve.</p>'}${m.map((n,k)=>`<button id="m${k}"><b>${esc(n)}</b></button>`).join('')}${sims.length?`<h3>Todos os simulados</h3>${sims.map(s=>`<button id="s${s.id}">${esc(s.titulo)}</button>`).join('')}`:''}<button class="link" id="h">Voltar aos concursos</button>`);
 m.forEach((n,k)=>on('m'+k,()=>subject(c,n,[...g[n]])));
 sims.forEach(s=>on('s'+s.id,()=>mode(s,null,()=>contest(c))));on('h',home)}
 
@@ -145,5 +163,6 @@ db.auth.onAuthStateChange((ev,session)=>setTimeout(()=>{
  if(ev==='PASSWORD_RECOVERY'){recovering=true;uid=id;return newPassword()}
  if(ev!=='INITIAL_SESSION'&&id===uid)return;
  uid=id;if(recovering&&id)return newPassword();
- id?home().catch(x=>msg(x.message)):login()},0));
+ if(!id){prof={};bar();return login()}
+ home().catch(x=>msg(x.message))},0));
 </script></body></html>
