@@ -1,23 +1,94 @@
+
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gabarita</title>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gabarita</title>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
-body{margin:0;background:#f4f6fb;color:#14213d;font:16px/1.5 Sora,system-ui,sans-serif}
-main{max-width:520px;margin:auto;padding:24px 18px}
-input,button,select,textarea{box-sizing:border-box;width:100%;font:inherit;padding:13px;margin-bottom:10px;border:1.5px solid #d9ddee;border-radius:8px;background:#fff;color:inherit;text-align:left;cursor:pointer}
-.go{background:#14213d;color:#fff;text-align:center;font-weight:700}
-.link{background:none;border:0;color:#c2255c;text-align:center}
-[aria-pressed=true]{border-color:#c2255c;background:#ffe9f1}
-.fc{background:#fff;border-top:8px solid #c2255c;border-radius:8px;padding:20px;margin-bottom:12px;min-height:200px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
-.card{text-align:center;min-height:130px;margin:0}.card span{display:block}
-.brand{display:flex;gap:14px;align-items:center;margin-bottom:18px}.brand h1,.brand h2{margin:0;font-weight:800}.brand span{font-size:.85rem;color:#55607f}
-.ft{border-radius:50%;object-fit:cover;border:3px solid #ffc43d;flex:none}
-.bar{display:flex;gap:10px;align-items:center;margin-bottom:14px;font-size:.85rem}
-.hero{display:flex;gap:14px;align-items:center;background:#14213d;color:#fff;border-radius:16px;padding:18px;margin-bottom:16px}
-.aviso{text-align:center;font-size:.75rem;color:#55607f}
-#msg{color:#c2255c;font-weight:700}
-</style></head><body><main><p id="msg" role="status"></p><div id="bar"></div><div id="app">Carregando…</div></main>
+:root{
+ --navy:#14213d;--navy-2:#1d3155;--gold:#d8b45a;--gold-soft:#f7efd9;
+ --ink:#17233b;--muted:#69758d;--line:#e3e8f0;--surface:#fff;--page:#f4f6fa;
+ --green:#16845b;--red:#c43d55;--shadow:0 10px 30px rgba(20,33,61,.07);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.6 'Sora',system-ui,sans-serif}
+main{width:min(100% - 32px,760px);margin:0 auto;padding:28px 0 48px}
+#msg{color:var(--red);font-size:.88rem;font-weight:700;min-height:0;margin:0 0 10px}
+#msg:empty{display:none}
+#bar{margin-bottom:12px}
+#app{animation:appear .22s ease}
+@keyframes appear{from{opacity:.65;transform:translateY(5px)}to{opacity:1;transform:none}}
+h1,h2,h3,p{overflow-wrap:anywhere}
+h1{font-size:clamp(1.65rem,5vw,2.15rem);line-height:1.2;letter-spacing:-.045em;color:var(--navy);margin:10px 0 18px;font-weight:800}
+h2{font-size:1.35rem;line-height:1.3;letter-spacing:-.03em;color:var(--navy);margin:8px 0 16px;font-weight:800}
+h3{font-size:1.02rem;line-height:1.4;color:var(--navy);margin:20px 0 10px;font-weight:700}
+p{margin:10px 0;color:var(--muted)}
+input,button,select,textarea{box-sizing:border-box;width:100%;font:inherit;margin:0 0 12px;border-radius:12px}
+input,select,textarea{padding:14px 15px;border:1px solid var(--line);background:#fff;color:var(--ink);outline:none;transition:border-color .18s,box-shadow .18s}
+input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(216,180,90,.17)}
+input[type=file]{padding:10px}
+input[type=checkbox]{width:auto;margin:0 8px 0 0;accent-color:var(--navy)}
+textarea{resize:vertical;min-height:88px}
+button{padding:13px 16px;border:1px solid var(--line);background:#fff;color:var(--navy);font-weight:650;text-align:left;cursor:pointer;box-shadow:0 2px 5px rgba(20,33,61,.025);transition:transform .15s,border-color .15s,background .15s,box-shadow .15s}
+button:hover{border-color:#c8d0df;box-shadow:0 5px 14px rgba(20,33,61,.07);transform:translateY(-1px)}
+button:active{transform:translateY(0)}
+button:disabled{opacity:.55;cursor:wait;transform:none}
+.go{background:var(--navy);border-color:var(--navy);color:#fff;text-align:center;font-weight:750;box-shadow:0 7px 16px rgba(20,33,61,.16)}
+.go:hover{background:var(--navy-2);border-color:var(--navy-2);color:#fff}
+.link{background:transparent;border:0;box-shadow:none;color:var(--muted);text-align:center;font-weight:650;padding:10px;margin:4px 0}
+.link:not(#rc):not(#x):before{content:"←";display:inline-block;margin-right:8px;color:var(--navy);font-size:1.1rem}
+.link:hover{background:#e9edf4;box-shadow:none;border:0;color:var(--navy);transform:none}
+#rc:before{content:none!important}
+#x{color:var(--red)}
+[aria-pressed=true]{border-color:var(--gold);background:var(--gold-soft);box-shadow:0 0 0 2px rgba(216,180,90,.12)}
+.fc{background:#fff;border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:16px;padding:22px;margin:18px 0;min-height:160px;box-shadow:var(--shadow)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0 18px}
+.card{text-align:left;min-height:142px;margin:0;padding:18px;border-radius:16px;background:#fff;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.card span{display:block;font-size:1.4rem}
+.brand{display:flex;gap:14px;align-items:center;margin:0 0 24px;padding:8px 0}
+.brand h1,.brand h2{margin:0;font-weight:800;letter-spacing:-.045em}
+.brand span{font-size:.78rem;color:var(--muted);font-weight:600;letter-spacing:.02em}
+.brand svg{flex:none;border-radius:15px;box-shadow:0 5px 14px rgba(20,33,61,.13)}
+.ft{border-radius:50%;object-fit:cover;border:3px solid var(--gold);flex:none}
+.bar{display:flex;gap:12px;align-items:center;margin:0 0 16px;padding:12px 15px;background:#fff;border:1px solid var(--line);border-radius:15px;font-size:.88rem;color:var(--muted)}
+.hero{display:flex;gap:16px;align-items:center;background:linear-gradient(125deg,var(--navy),#243d68);color:#fff;border-radius:18px;padding:20px;margin:14px 0 22px;box-shadow:var(--shadow)}
+.hero b{font-size:1.05rem;color:#fff}
+.hero div{color:#e4e9f2}
+.aviso{text-align:center;font-size:.72rem;color:var(--muted);margin-top:24px}
+#app>.link:first-of-type{margin-top:8px}
+#app>button:not(.go):not(.link){min-height:48px}
+#app>h3+button{margin-top:4px}
+#app label{display:flex;align-items:center;gap:6px;margin:8px 0 14px;color:var(--muted);font-size:.9rem}
+#pv{margin:8px 0 14px}
+#pv img{display:block}
+#t{color:var(--red);font-weight:800;font-variant-numeric:tabular-nums}
+#app small{color:var(--muted);line-height:1.7}
+#app .back{width:auto;display:inline-flex;align-items:center;gap:8px;background:transparent;border:0;box-shadow:none;color:var(--muted);padding:8px 4px;margin:0 0 10px}
+#app .back:before{content:'←';font-size:1.15rem;color:var(--navy)}
+@media(min-width:700px){
+ main{padding-top:38px}
+ #app{background:transparent}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:480px){
+ main{width:min(100% - 24px,760px);padding-top:16px}
+ .brand{margin-bottom:18px}
+ .hero{padding:16px}
+ .fc{padding:17px}
+ button{padding:13px 14px}
+}
+</style>
+</head>
+<body>
+<main>
+<p id="msg" role="status"></p>
+<div id="bar"></div>
+<div id="app">Carregando…</div>
+</main>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const db=supabase.createClient('https://fudvlqernqtsbspxypce.supabase.co','sb_publishable_uV_mfNMamF22CzsMV2k_7w_uc3DZOcQ');
@@ -30,52 +101,76 @@ function show(h){$('app').innerHTML=h;scrollTo(0,0)}
 function on(id,f){$(id).onclick=async e=>{const b=e.currentTarget;b.disabled=true;msg();try{await f()}catch(x){msg(x.message)}b.disabled=false}}
 async function run(q){const{data,error}=await q;if(error)throw error;return data}
 
-function login(){clearInterval(timer);show(`${brand}<input id="n" placeholder="Nome (só para criar conta)"><input id="e" type="email" placeholder="E-mail"><input id="s" type="password" placeholder="Senha"><button class="go" id="in">Entrar</button><button id="up">Criar conta</button><button class="link" id="rc">Esqueci a senha</button>`);
+function login(){
+clearInterval(timer);
+show(`<section style="max-width:460px;margin:3vh auto 0;background:#fff;padding:clamp(22px,5vw,38px);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow)">
+${brand}
+<p style="color:var(--navy);font-size:1.55rem;font-weight:800;line-height:1.25;letter-spacing:-.04em;margin:4px 0 6px">Sua aprovação começa aqui.</p>
+<p style="margin:0 0 24px">Acesse sua área de estudos e continue sua preparação.</p>
+<label for="e">E-mail</label>
+<input id="e" type="email" placeholder="seu@email.com" autocomplete="email">
+<label for="s">Senha</label>
+<input id="s" type="password" placeholder="Digite sua senha" autocomplete="current-password">
+<button class="go" id="in">Entrar na plataforma</button>
+<input id="n" placeholder="Seu nome (preencha para criar conta)" autocomplete="name">
+<button id="up">Criar minha conta</button>
+<button class="link" id="rc">Esqueci minha senha</button>
+<p class="aviso">Uma plataforma independente de preparação para concursos.</p>
+</section>`);
 const cred=()=>({email:$('e').value.trim(),password:$('s').value});
 const back=location.origin+location.pathname;
 on('in',()=>run(db.auth.signInWithPassword(cred())));
 on('up',async()=>{await run(db.auth.signUp({...cred(),options:{data:{nome:$('n').value},emailRedirectTo:back}}));msg('Conta criada. Confira seu e-mail para confirmar.')});
-on('rc',async()=>{await run(db.auth.resetPasswordForEmail($('e').value.trim(),{redirectTo:back}));msg('Se o e-mail estiver cadastrado, você receberá um link.')})}
+on('rc',async()=>{await run(db.auth.resetPasswordForEmail($('e').value.trim(),{redirectTo:back}));msg('Se o e-mail estiver cadastrado, você receberá um link.')})
+}
 
-function newPassword(){show(`<h2>Nova senha</h2><input id="s" type="password" placeholder="Nova senha"><button class="go" id="ok">Salvar senha</button>`);
-on('ok',async()=>{await run(db.auth.updateUser({password:$('s').value}));recovering=false;await home();msg('Senha alterada.')})}
+function newPassword(){
+show(`<h2>Nova senha</h2><input id="s" type="password" placeholder="Nova senha"><button class="go" id="ok">Salvar senha</button>`);
+on('ok',async()=>{await run(db.auth.updateUser({password:$('s').value}));recovering=false;await home();msg('Senha alterada.')})
+}
 
 let prof={};
 const avatar=n=>prof.foto?`<img class="ft" src="${esc(prof.foto)}" width="${n}" height="${n}" alt="Sua foto">`:'';
 function bar(){$('bar').innerHTML=prof.foto||prof.frase?`<div class="bar">${avatar(44)}<i>${esc(prof.frase)}</i></div>`:''}
 async function loadProf(){prof=await run(db.from('perfis').select('admin,nome,foto,frase').eq('id',uid).single());bar()}
-async function crop(file){const im=await createImageBitmap(file),m=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=320;
-c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,320,320);return c.toDataURL('image/jpeg',.85)}
+async function crop(file){
+const im=await createImageBitmap(file),m=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=320;
+c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,320,320);return c.toDataURL('image/jpeg',.85)
+}
 
 function profile(){let foto=prof.foto;
 show(`<h2>Meu perfil</h2><div id="pv">${avatar(120)}</div><p>Sua foto:</p><input id="f" type="file" accept="image/*"><button id="rm">Remover foto</button><input id="nm" placeholder="Seu nome" value="${esc(prof.nome)}"><textarea id="fr" maxlength="140" rows="3" placeholder="Sua frase motivacional">${esc(prof.frase)}</textarea><button class="go" id="ok">Salvar perfil</button><button class="link" id="h">Voltar</button>`);
 $('f').onchange=async()=>{try{foto=await crop($('f').files[0]);$('pv').innerHTML=`<img class="ft" src="${foto}" width="120" height="120" alt="Sua foto">`}catch(x){msg('Não consegui abrir essa imagem. Tente JPG ou PNG.')}};
 on('rm',()=>{foto=null;$('f').value='';$('pv').innerHTML='';msg('Toque em Salvar perfil para confirmar.')});
 on('ok',async()=>{await run(db.from('perfis').update({nome:$('nm').value.trim(),frase:$('fr').value.trim(),foto}).eq('id',uid).select('id').single());await home();msg('Perfil salvo.')});
-on('h',home)}
+on('h',home)
+}
 
 async function home(){clearInterval(timer);
 const cons=await run(db.from('concursos').select().eq('ativo',true).order('id'));
 const due=await run(db.from('revisoes').select('*,questoes(*)').lte('proxima',day()));
 const cards=due.filter(r=>r.questoes);
 await loadProf();
-show(`${brand}<h2>Concursos</h2><div class="grid">${cons.map(c=>`<button class="card" id="c${c.id}"><span>${icon(c.nome)}</span><br><b>${esc(c.nome)}</b></button>`).join('')}</div><button class="go" id="rv" ${cards.length?'':'hidden'}>Revisar ${cards.length} flashcard(s)</button><button id="pf">Meu perfil</button>${prof.admin?'<button id="ad">Painel do administrador</button>':''}<button class="link" id="x">Sair</button><p class="aviso">App independente, sem vínculo com os órgãos citados.</p>`);
+show(`${brand}<div class="hero">${avatar(64)}<div><b>Olá, ${esc(prof.nome||'estudante')}!</b><br>Seu próximo passo rumo à aprovação começa agora.</div></div><h2>Escolha seu concurso</h2><p>Selecione uma área para acessar matérias e simulados.</p><div class="grid">${cons.map(c=>`<button class="card" id="c${c.id}"><span>${icon(c.nome)}</span><br><b>${esc(c.nome)}</b></button>`).join('')}</div><button class="go" id="rv" ${cards.length?'':'hidden'}>Revisar ${cards.length} flashcard(s)</button><button id="pf">Meu perfil</button>${prof.admin?'<button id="ad">Painel do administrador</button>':''}<button class="link" id="x">Sair</button><p class="aviso">App independente, sem vínculo com os órgãos citados.</p>`);
 cons.forEach(c=>on('c'+c.id,()=>contest(c)));
 if(prof.admin)on('ad',admin);
 on('pf',profile);
-on('rv',()=>review(cards));on('x',()=>run(db.auth.signOut()))}
+on('rv',()=>review(cards));on('x',()=>run(db.auth.signOut()))
+}
 
 const svg=(size,bg,body)=>`<svg width="${size}" height="${size}" viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="24" fill="${bg}"/>${body}</svg>`;
-const logo=svg(64,'#ffc43d','<circle cx="48" cy="48" r="26" fill="none" stroke="#14213d" stroke-width="8"/><path d="M36 48l10 10 26-28" fill="none" stroke="#c2255c" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>');
-const brand=`<div class="brand">${logo}<div><h1>gabarita</h1><span>Simulados para concursos</span></div></div>`;
+const logo=svg(64,'#d8b45a','<path d="M48 12 76 28v28L48 80 20 56V28z" fill="#14213d"/><path d="m32 47 11 11 23-25" fill="none" stroke="#f7efd9" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>');
+const brand=`<div class="brand">${logo}<div><h1>GABARITA</h1><span>SUA JORNADA ATÉ A APROVAÇÃO</span></div></div>`;
+
 function icon(n,size=88){
- const [re,sig,cor,path]=[
-  [/pol[ií]cia/i,'PF','#14213d','M48 10l22 8v14c0 12-9 19-22 24-13-5-22-12-22-24V18zM39 32l7 7 13-14'],
-  [/caixa/i,'CAIXA','#0b6e8a','M24 14h48v38H24zM48 24a9 9 0 1 0 .1 0M32 52v6M64 52v6'],
-  [/banco|bacen/i,'BACEN','#146c43','M22 26l26-15 26 15zM30 32v18M48 32v18M66 32v18M22 56h52'],
-  [/tribuna/i,'TRIBUNAIS','#7a2048','M48 12v44M34 57h28M26 20h44M26 20l-9 18h18zM70 20l-9 18h18z']
- ].find(x=>x[0].test(n))||[null,n.slice(0,3).toUpperCase(),'#3d4670','M24 14h48v42H24zM34 26h28M34 38h28'];
- return svg(size,cor,`<path d="${path}" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><text x="48" y="80" text-anchor="middle" fill="#fff" font-family="Sora,sans-serif" font-weight="800" font-size="${sig.length>5?11:sig.length>2?17:24}">${sig}</text>`)}
+const [re,sig,cor,path]=[
+[/pol[ií]cia/i,'PF','#14213d','M48 10l22 8v14c0 12-9 19-22 24-13-5-22-12-22-24V18zM39 32l7 7 13-14'],
+[/caixa/i,'CAIXA','#0b6e8a','M24 14h48v38H24zM48 24a9 9 0 1 0 .1 0M32 52v6M64 52v6'],
+[/banco|bacen/i,'BACEN','#146c43','M22 26l26-15 26 15zM30 32v18M48 32v18M66 32v18M22 56h52'],
+[/tribuna/i,'TRIBUNAIS','#7a2048','M48 12v44M34 57h28M26 20h44M26 20l-9 18h18zM70 20l-9 18h18z']
+].find(x=>x[0].test(n))||[null,n.slice(0,3).toUpperCase(),'#3d4670','M24 14h48v42H24zM34 26h28M34 38h28'];
+return svg(size,cor,`<path d="${path}" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><text x="48" y="80" text-anchor="middle" fill="#fff" font-family="Sora,sans-serif" font-weight="800" font-size="${sig.length>5?11:sig.length>2?17:24}">${sig}</text>`)
+}
 
 async function contest(c){
 const sims=await run(db.from('simulados').select('*,simulado_questoes(questoes(materias(nome)))').eq('concurso_id',c.id).order('id'));
@@ -83,32 +178,35 @@ const g={};sims.forEach(s=>s.simulado_questoes.forEach(x=>{if(x.questoes)(g[x.qu
 const m=Object.keys(g).sort();
 show(`<div class="brand">${icon(c.nome,64)}<h2>${esc(c.nome)}</h2></div><div class="hero">${avatar(110)}<div><b>${esc(prof.nome||'Você')}</b><br>Rumo à aprovação: ${esc(c.nome)}</div></div>${m.length?'<h3>Matérias</h3>':'<p>Em breve.</p>'}${m.map((n,k)=>`<button id="m${k}"><b>${esc(n)}</b></button>`).join('')}${sims.length?`<h3>Todos os simulados</h3>${sims.map(s=>`<button id="s${s.id}">${esc(s.titulo)}</button>`).join('')}`:''}<button class="link" id="h">Voltar aos concursos</button>`);
 m.forEach((n,k)=>on('m'+k,()=>subject(c,n,[...g[n]])));
-sims.forEach(s=>on('s'+s.id,()=>mode(s,null,()=>contest(c))));on('h',home)}
+sims.forEach(s=>on('s'+s.id,()=>mode(s,null,()=>contest(c))));on('h',home)
+}
 
 function subject(c,n,sims){const back=()=>contest(c);
 show(`<h2>${esc(n)}</h2>${sims.map(s=>`<button id="s${s.id}">${esc(s.titulo)}</button>`).join('')}<button class="link" id="h">Voltar às matérias</button>`);
-sims.forEach(s=>on('s'+s.id,()=>mode(s,n,()=>subject(c,n,sims))));on('h',back)}
+sims.forEach(s=>on('s'+s.id,()=>mode(s,n,()=>subject(c,n,sims))));on('h',back)
+}
 
 async function admin(){
 const sims=await run(db.from('simulados').select('*,concursos(nome)').order('id'));
 const cons=await run(db.from('concursos').select().order('id'));
 const opts=(l,f)=>l.map(x=>`<option value="${x.id}">${esc(f(x))}</option>`).join('');
-show(`<h2>Painel</h2><h3>Nova questão</h3><select id="qs">${opts(sims,x=>x.concursos.nome+': '+x.titulo+(x.publicado?'':' (rascunho)'))}</select><input id="mat" placeholder="Matéria"><textarea id="en" placeholder="Enunciado" rows="4"></textarea>${[0,1,2,3,4].map(k=>`<input id="al${k}" placeholder="Alternativa ${L[k]}">`).join('')}<select id="gab">${[...L].map((l,k)=>`<option value="${k}">Correta: ${l}</option>`).join('')}</select><textarea id="ex" placeholder="Explicação (aparece no flashcard)"></textarea><input id="bc" placeholder="Banca (opcional)"><input id="an" type="number" placeholder="Ano (opcional)"><button class="go" id="sq">Salvar questão</button><button id="pb">Publicar simulado selecionado</button><input id="num" type="number" placeholder="Nº da questão no simulado selecionado"><button id="ed">Editar questão</button>
+show(`<h2>Painel administrativo</h2><h3>Nova questão</h3><select id="qs">${opts(sims,x=>x.concursos.nome+': '+x.titulo+(x.publicado?'':' (rascunho)'))}</select><input id="mat" placeholder="Matéria"><textarea id="en" placeholder="Enunciado" rows="4"></textarea>${[0,1,2,3,4].map(k=>`<input id="al${k}" placeholder="Alternativa ${L[k]}">`).join('')}<select id="gab">${[...L].map((l,k)=>`<option value="${k}">Correta: ${l}</option>`).join('')}</select><textarea id="ex" placeholder="Explicação (aparece no flashcard)"></textarea><input id="bc" placeholder="Banca (opcional)"><input id="an" type="number" placeholder="Ano (opcional)"><button class="go" id="sq">Salvar questão</button><button id="pb">Publicar simulado selecionado</button><input id="num" type="number" placeholder="Nº da questão no simulado selecionado"><button id="ed">Editar questão</button>
 <h3>Novo concurso</h3><input id="cn" placeholder="Nome do concurso"><select id="ce"><option>federal</option><option>estadual</option><option>municipal</option></select><label><input type="checkbox" id="cg" style="width:auto"> Gratuito (liberado para todos)</label><button id="sc">Criar concurso</button>
 <h3>Novo simulado</h3><select id="sco">${opts(cons,x=>x.nome)}</select><input id="st" placeholder="Título"><input id="sm" type="number" placeholder="Minutos"><button id="ss">Criar simulado</button><button class="link" id="h">Voltar</button>`);
 const v=id=>$(id).value.trim();
 on('sq',async()=>{const alts=[0,1,2,3,4].map(k=>v('al'+k));
- if(!v('qs')||!v('mat')||!v('en')||alts.includes(''))throw Error('Preencha simulado, matéria, enunciado e as 5 alternativas.');
- const m=await run(db.from('materias').upsert({nome:v('mat')},{onConflict:'nome'}).select().single());
- const last=await run(db.from('simulado_questoes').select('ordem').eq('simulado_id',v('qs')).order('ordem',{ascending:false}).limit(1));
- const q=await run(db.from('questoes').insert({materia_id:m.id,enunciado:v('en'),alternativas:alts,gabarito:+v('gab'),explicacao:v('ex'),banca:v('bc')||null,ano:+v('an')||null}).select().single());
- await run(db.from('simulado_questoes').insert({simulado_id:+v('qs'),questao_id:q.id,ordem:(last[0]?.ordem||0)+1}));
- ['en','ex','al0','al1','al2','al3','al4'].forEach(i=>$(i).value='');msg('Questão salva.');scrollTo(0,0)});
+if(!v('qs')||!v('mat')||!v('en')||alts.includes(''))throw Error('Preencha simulado, matéria, enunciado e as 5 alternativas.');
+const m=await run(db.from('materias').upsert({nome:v('mat')},{onConflict:'nome'}).select().single());
+const last=await run(db.from('simulado_questoes').select('ordem').eq('simulado_id',v('qs')).order('ordem',{ascending:false}).limit(1));
+const q=await run(db.from('questoes').insert({materia_id:m.id,enunciado:v('en'),alternativas:alts,gabarito:+v('gab'),explicacao:v('ex'),banca:v('bc')||null,ano:+v('an')||null}).select().single());
+await run(db.from('simulado_questoes').insert({simulado_id:+v('qs'),questao_id:q.id,ordem:(last[0]?.ordem||0)+1}));
+['en','ex','al0','al1','al2','al3','al4'].forEach(i=>$(i).value='');msg('Questão salva.');scrollTo(0,0)});
 on('pb',async()=>{await run(db.from('simulados').update({publicado:true}).eq('id',v('qs')));msg('Simulado publicado.');scrollTo(0,0)});
 on('sc',async()=>{if(!v('cn'))throw Error('Digite o nome do concurso.');await run(db.from('concursos').insert({nome:v('cn'),esfera:v('ce'),gratuito:$('cg').checked}));await admin();msg('Concurso criado.')});
 on('ss',async()=>{if(!v('sco')||!v('st')||!(+v('sm')>0))throw Error('Preencha concurso, título e minutos.');await run(db.from('simulados').insert({concurso_id:+v('sco'),titulo:v('st'),minutos:+v('sm')}));await admin();msg('Simulado criado como rascunho.')});
 on('ed',()=>edit(v('qs'),+v('num')));
-on('h',home)}
+on('h',home)
+}
 
 async function edit(sim,num){
 if(!sim||!num)throw Error('Escolha o simulado e digite o número da questão.');
@@ -116,13 +214,16 @@ const r=await run(db.from('simulado_questoes').select('questoes(*)').eq('simulad
 if(!r.length)throw Error('Questão não encontrada.');const q=r[0].questoes;
 show(`<h2>Editar questão ${num}</h2><textarea id="en" rows="5">${esc(q.enunciado)}</textarea><p>Alternativas, uma por linha:</p><textarea id="alt" rows="6">${esc(q.alternativas.join('\n'))}</textarea><p>Letra correta:</p><input id="gab" value="${L[q.gabarito]}" maxlength="1"><p>Explicação:</p><textarea id="ex" rows="3">${esc(q.explicacao)}</textarea><button class="go" id="ok">Salvar alterações</button><button class="link" id="h">Cancelar</button>`);
 on('ok',async()=>{const alts=$('alt').value.split('\n').map(x=>x.trim()).filter(Boolean),g=L.indexOf($('gab').value.trim().toUpperCase()||'?');
- if(!$('en').value.trim()||alts.length<2||g<0||g>=alts.length)throw Error('Confira enunciado, alternativas e letra correta.');
- await run(db.from('questoes').update({enunciado:$('en').value.trim(),alternativas:alts,gabarito:g,explicacao:$('ex').value.trim()}).eq('id',q.id).select().single());
- await admin();msg('Questão atualizada.')});
-on('h',admin)}
+if(!$('en').value.trim()||alts.length<2||g<0||g>=alts.length)throw Error('Confira enunciado, alternativas e letra correta.');
+await run(db.from('questoes').update({enunciado:$('en').value.trim(),alternativas:alts,gabarito:g,explicacao:$('ex').value.trim()}).eq('id',q.id).select().single());
+await admin();msg('Questão atualizada.')});
+on('h',admin)
+}
 
-function mode(sim,mat,back){show(`<h2>${esc(sim.titulo)}</h2><button id="me"><b>Modo estudo</b><br>Mostra a resposta a cada questão, sem cronômetro</button><button id="mp"><b>Modo prova</b><br>${sim.minutos} minutos, nota e correção só no final</button><button class="link" id="h">Voltar</button>`);
-on('me',()=>start(sim,true,mat));on('mp',()=>start(sim,false,mat));on('h',back)}
+function mode(sim,mat,back){
+show(`<h2>${esc(sim.titulo)}</h2><button id="me"><b>Modo estudo</b><br>Mostra a resposta a cada questão, sem cronômetro</button><button id="mp"><b>Modo prova</b><br>${sim.minutos} minutos, nota e correção só no final</button><button class="link" id="h">Voltar</button>`);
+on('me',()=>start(sim,true,mat));on('mp',()=>start(sim,false,mat));on('h',back)
+}
 
 async function start(sim,study,mat){
 const seen=new Set();
@@ -131,38 +232,46 @@ const qs=rows.map(r=>r.questoes).filter(q=>!mat||q.materias.nome===mat);if(!qs.l
 const t=await run(db.from('tentativas').insert({simulado_id:sim.id}).select().single());
 const ans=[],end=Date.now()+sim.minutos*6e4;let i=0,done=false;
 async function finish(){if(done)return;done=true;clearInterval(timer);
- try{
-  await run(db.from('respostas').upsert(qs.map((q,k)=>({tentativa_id:t.id,questao_id:q.id,marcada:ans[k]??null}))));
-  await run(db.from('revisoes').upsert([...seen].map(k=>{const q=qs[k],ok=ans[k]===q.gabarito;return{usuario_id:uid,questao_id:q.id,acertos_seguidos:ok?1:0,proxima:day(ok?1:0)}})));
-  await run(db.from('tentativas').update({finalizada_em:new Date().toISOString()}).eq('id',t.id));
- }catch(x){done=false;msg('Não salvou: '+x.message+'. Toque em Finalizar de novo.');return}
- let n=0,er=0,br=0;const g={};
- const list=study?[...seen].sort((a,b)=>a-b):qs.map((q,k)=>k);
- list.forEach(k=>{const q=qs[k],key=q.materias.nome+(q.assunto?': '+q.assunto:'');g[key]??=[0,0];g[key][1]++;
-  if(ans[k]==null)br++;else if(ans[k]===q.gabarito){n++;g[key][0]++}else er++});
- const ce=qs.every(q=>q.alternativas.length===2);
- show(`<h1>${ce?'Nota líquida: '+(n-er):n+' de '+list.length}</h1><p>Certas: ${n}. Erradas: ${er}. Em branco: ${br}.</p><h3>Por assunto</h3>${Object.entries(g).map(([x,[c,t]])=>`<p>${esc(x)}: <b>${c} de ${t}</b></p>`).join('')}<h3>Correção</h3>${list.map(k=>{const q=qs[k];return`<p>${k+1}. ${ans[k]===q.gabarito?'✅':ans[k]==null?'⬜':'❌'} ${esc(q.enunciado)}<br><small>Correta: ${esc(q.alternativas[q.gabarito])}. ${esc(q.explicacao)}</small></p>`}).join('')}<button class="go" id="h">Voltar ao início</button>`);on('h',home)}
+try{
+await run(db.from('respostas').upsert(qs.map((q,k)=>({tentativa_id:t.id,questao_id:q.id,marcada:ans[k]??null}))));
+await run(db.from('revisoes').upsert([...seen].map(k=>{const q=qs[k],ok=ans[k]===q.gabarito;return{usuario_id:uid,questao_id:q.id,acertos_seguidos:ok?1:0,proxima:day(ok?1:0)}})));
+await run(db.from('tentativas').update({finalizada_em:new Date().toISOString()}).eq('id',t.id));
+}catch(x){done=false;msg('Não salvou: '+x.message+'. Toque em Finalizar de novo.');return}
+let n=0,er=0,br=0;const g={};
+const list=study?[...seen].sort((a,b)=>a-b):qs.map((q,k)=>k);
+list.forEach(k=>{const q=qs[k],key=q.materias.nome+(q.assunto?': '+q.assunto:'');g[key]??=[0,0];g[key][1]++;
+if(ans[k]==null)br++;else if(ans[k]===q.gabarito){n++;g[key][0]++}else er++});
+const ce=qs.every(q=>q.alternativas.length===2);
+show(`<h1>${ce?'Nota líquida: '+(n-er):n+' de '+list.length}</h1><p>Certas: ${n}. Erradas: ${er}. Em branco: ${br}.</p><h3>Por assunto</h3>${Object.entries(g).map(([x,[c,t]])=>`<p>${esc(x)}: <b>${c} de ${t}</b></p>`).join('')}<h3>Correção</h3>${list.map(k=>{const q=qs[k];return`<p>${k+1}. ${ans[k]===q.gabarito?'✅':ans[k]==null?'⬜':'❌'} ${esc(q.enunciado)}<br><small>Correta: ${esc(q.alternativas[q.gabarito])}. ${esc(q.explicacao)}</small></p>`}).join('')}<button class="go" id="h">Voltar ao início</button>`);
+on('h',home)
+}
 function draw(){const q=qs[i],done1=study&&ans[i]!=null;seen.add(i);
- show(`<p>Questão ${i+1} de ${qs.length} <b id="t"></b></p><h3>${esc(q.enunciado)}</h3>${q.alternativas.map((a,k)=>`<button id="a${k}" aria-pressed="${ans[i]===k}">${L[k]}) ${esc(a)}</button>`).join('')}${done1?`<div class="fc" style="min-height:0"><h3>${ans[i]===q.gabarito?'✅ Você acertou':'❌ Você errou'}</h3><p>Correta: <b>${esc(q.alternativas[q.gabarito])}</b></p><p>${esc(q.explicacao)}</p></div>`:''}<button class="go" id="nx">${i<qs.length-1?'Próxima':'Finalizar'}</button><button id="pv" ${i?'':'hidden'}>Anterior</button><button id="fim">Finalizar agora</button><button class="link" id="h">Sair sem salvar o resultado</button>`);
- q.alternativas.forEach((_,k)=>on('a'+k,()=>{if(done1)return;ans[i]=!study&&ans[i]===k?undefined:k;draw()}));
- on('pv',()=>{i--;draw()});on('nx',()=>{if(i<qs.length-1){i++;draw()}else return finish()});
- on('fim',()=>{const f=qs.filter((_,k)=>ans[k]==null).length;if(confirm('Finalizar agora? Questões sem resposta: '+f))return finish()});
- on('h',home);tick()}
+show(`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 15px;background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:16px"><b style="color:var(--navy)">Questão ${i+1} de ${qs.length}</b><b id="t"></b></div><div style="height:5px;background:#e5e9f0;border-radius:10px;overflow:hidden;margin:0 0 20px"><div style="height:100%;width:${((i+1)/qs.length)*100}%;background:var(--gold);border-radius:10px"></div></div><h3 style="font-size:1.12rem;margin-top:0">${esc(q.enunciado)}</h3>${q.alternativas.map((a,k)=>`<button id="a${k}" aria-pressed="${ans[i]===k}">${L[k]}) ${esc(a)}</button>`).join('')}${done1?`<div class="fc" style="min-height:0"><h3>${ans[i]===q.gabarito?'✅ Você acertou':'❌ Você errou'}</h3><p>Correta: <b>${esc(q.alternativas[q.gabarito])}</b></p><p>${esc(q.explicacao)}</p></div>`:''}<button class="go" id="nx">${i<qs.length-1?'Próxima':'Finalizar'}</button><button id="pv" ${i?'':'hidden'}>Anterior</button><button id="fim">Finalizar agora</button><button class="link" id="h">Sair sem salvar o resultado</button>`);
+q.alternativas.forEach((_,k)=>on('a'+k,()=>{if(done1)return;ans[i]=!study&&ans[i]===k?undefined:k;draw()}));
+on('pv',()=>{i--;draw()});on('nx',()=>{if(i<qs.length-1){i++;draw()}else return finish()});
+on('fim',()=>{const f=qs.filter((_,k)=>ans[k]==null).length;if(confirm('Finalizar agora? Questões sem resposta: '+f))return finish()});
+on('h',home);tick()
+}
 function tick(){if(study)return;const s=Math.max(0,Math.ceil((end-Date.now())/1000));if($('t'))$('t').textContent=' | '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(!s)finish()}
-clearInterval(timer);if(!study)timer=setInterval(tick,1000);draw()}
+clearInterval(timer);if(!study)timer=setInterval(tick,1000);draw()
+}
 
 function review(cards,flip){if(!cards.length)return home();
 const r=cards[0],q=r.questoes;
 show(`<p>${cards.length} card(s) restantes</p><div class="fc">${flip?`<h3>${L[q.gabarito]}) ${esc(q.alternativas[q.gabarito])}</h3><p>${esc(q.explicacao)}</p>`:`<h3>${esc(q.enunciado)}</h3>`}</div>${flip?'<button class="go" id="y">Já sei</button><button id="no">Errei, ver de novo</button>':'<button class="go" id="v">Ver resposta</button>'}<button class="link" id="h">Voltar</button>`);
 const save=async ok=>{const n=ok?r.acertos_seguidos+1:0;await run(db.from('revisoes').update({acertos_seguidos:n,proxima:day(ok?[1,3,7,15,30][Math.min(n-1,4)]:0)}).eq('usuario_id',uid).eq('questao_id',r.questao_id));
- r.acertos_seguidos=n;cards.shift();if(!ok)cards.push(r);await review(cards)};
-if(flip){on('y',()=>save(true));on('no',()=>save(false))}else on('v',()=>review(cards,true));on('h',home)}
+r.acertos_seguidos=n;cards.shift();if(!ok)cards.push(r);await review(cards)};
+if(flip){on('y',()=>save(true));on('no',()=>save(false))}else on('v',()=>review(cards,true));on('h',home)
+}
 
 db.auth.onAuthStateChange((ev,session)=>setTimeout(()=>{
- const id=session?.user.id||null;
- if(ev==='PASSWORD_RECOVERY'){recovering=true;uid=id;return newPassword()}
- if(ev!=='INITIAL_SESSION'&&id===uid)return;
- uid=id;if(recovering&&id)return newPassword();
- if(!id){prof={};bar();return login()}
- home().catch(x=>msg(x.message))},0));
-</script></body></html>
+const id=session?.user.id||null;
+if(ev==='PASSWORD_RECOVERY'){recovering=true;uid=id;return newPassword()}
+if(ev!=='INITIAL_SESSION'&&id===uid)return;
+uid=id;if(recovering&&id)return newPassword();
+if(!id){prof={};bar();return login()}
+home().catch(x=>msg(x.message))
+},0));
+</script>
+</body>
+</html>
